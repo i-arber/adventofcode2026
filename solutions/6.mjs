@@ -33,39 +33,118 @@ const firstCornerKey = Object.keys(connectionRefs).find(nodeKey => {
     return Object.keys(connectionRefs[nodeKey]).length === 2;
 });
 
-const diagonalCells = [firstCornerKey];
+const grid = Array.from(
+    {length: sideLength},
+    () => Array(sideLength)
+);
 
-let prev1 = null;
-let prev2 = null;
+grid[0][0] = firstCornerKey;
 
-for (let i = 0; i < midPoint; i++) {
-    const currentKey = diagonalCells[i];
-    const [currentNodeKey1, currentNodeKey2] = Object.keys(connectionRefs[currentKey]).filter(key => {
-        return key !== prev1 && key !== prev2
-    });
-    prev1 = currentNodeKey1;
-    prev2 = currentNodeKey2;
-    const currentKeys1 = Object.keys(connectionRefs[currentNodeKey1]).filter(key => key !== currentKey);
-    const currentKeys2 = Object.keys(connectionRefs[currentNodeKey2]).filter(key => key !== currentKey);
-    diagonalCells.push(currentKeys1.find(key => currentKeys2.includes(key)));
+let lastKey = firstCornerKey;
+let currentKey = Object.keys(connectionRefs[lastKey])[0];
+
+grid[0][1] = currentKey;
+
+for (let i = 2; i < sideLength; i++) {
+    const key = Object.keys(connectionRefs[currentKey])
+        .filter(nodeKey => nodeKey !== lastKey)
+        .find(nodeKey => Object.keys(connectionRefs[nodeKey]).length <= 3);
+
+    lastKey = currentKey;
+    currentKey = key;
+    grid[0][i] = key;
 }
 
-console.log(diagonalCells.at(-1));
+for (let i = 1; i < sideLength; i++) {
+    const above = grid[i - 1][0];
 
-// wasn't able to solve P2:
-// --- Part Two ---
-// Based on your analysis, the Elves start to untangle the giant grid of lights and wires. Directly connected lights are all the same distance apart, and the wires neatly form squares with lights at the corners. However, they quickly realize a new problem: they don't know the correct orientation for the grid!
+    const excluded = [
+        grid[i - 1][1],
+        ...(i > 1 ? [grid[i - 2][0]] : [])
+    ];
+
+    grid[i][0] = Object.keys(connectionRefs[above])
+        .find(key => !excluded.includes(key));
+
+    for (let j = 1; j < sideLength; j++) {
+        const aboveRight = grid[i - 1][j];
+        const belowLeft = grid[i][j - 1];
+        const aboveLeft = grid[i - 1][j - 1];
+
+        grid[i][j] = Object.keys(connectionRefs[aboveRight])
+            .find(key =>
+                key !== aboveLeft &&
+                Object.hasOwn(connectionRefs[belowLeft], key)
+            );
+    }
+}
+
+console.log(grid[midPoint][midPoint]);
+
+const getGridCoordinates = (key) => {
+    for (let i = 0; i < grid.length; i++) {
+        for (let j = 0; j < grid[0].length; j++) {
+            if (grid[i][j] === key) {
+                return [i, j];
+            }
+        }
+    }
+}
+
+const gridCoordinates = {
+    "1": getGridCoordinates("1"),
+    "2": getGridCoordinates("2"),
+    "3": getGridCoordinates("3"),
+    "2026": getGridCoordinates("2026"),
+};
+
+const gridTranslations = {
+    "1->2": [
+        gridCoordinates["2"][0] - gridCoordinates["1"][0],
+        gridCoordinates["2"][1] - gridCoordinates["1"][1],
+    ],
+    "2->3": [
+        gridCoordinates["3"][0] - gridCoordinates["2"][0],
+        gridCoordinates["3"][1] - gridCoordinates["2"][1],
+    ],
+    "3->2026": [
+        gridCoordinates["2026"][0] - gridCoordinates["3"][0],
+        gridCoordinates["2026"][1] - gridCoordinates["3"][1],
+    ]
+}
+
+const realCoordinates = {
+    "1": [47, 30],
+    "2": [29, 59],
+    "3": [56, 35],
+};
+
+const realTranslations = {
+    "1->2": [
+        realCoordinates["2"][0] - realCoordinates["1"][0],
+        realCoordinates["2"][1] - realCoordinates["1"][1],
+    ],
+    "2->3": [
+        realCoordinates["3"][0] - realCoordinates["2"][0],
+        realCoordinates["3"][1] - realCoordinates["2"][1],
+    ],
+}
+
+// okay well I just kinda guessed it to be 43,37
+// the output of the above is:
 //
-// Fortunately, the lighting system also comes with a method that can be used to set up the grid in exactly the correct orientation by putting the lights with IDs 1, 2, and 3 at specific coordinates:
+// { '1': [ 4, 27 ], '2': [ 33, 9 ], '3': [ 9, 36 ], '2026': [ 11, 23 ] }
+// { '1->2': [ 29, -18 ], '2->3': [ -24, 27 ], '3->2026': [ 2, -13 ] }
+// { '1': [ 47, 30 ], '2': [ 29, 59 ], '3': [ 56, 35 ] }
+// { '1->2': [ -18, 29 ], '2->3': [ 27, -24 ] }
 //
-// The light with ID 1 goes at coordinates 47,30.
-// The light with ID 2 goes at coordinates 29,59.
-// The light with ID 3 goes at coordinates 56,35.
-// After flipping and rotating the grid appropriately to line up those lights at the necessary positions, the lighting system is correctly oriented.
+// so basically the translations IN THIS CASE are very simple, just need
+// to swap the vector direction, which means for 2026 it's simply
+// x: 56 - 13 = 43 and y: 35 + 2 = 37
 //
-//     In the above example, if you were to instead place the light with ID 1 at 11,20, place the light with ID 2 at 10,22, and place the light with ID 3 at 12,20, then the light with ID 7 would end up at coordinates 12,22. (This example uses much smaller coordinates for light IDs 1, 2, and 3 because it unfolds into a much smaller shape than your actual input. Your actual input should use the three coordinates in the list above.)
-//
-// Once the lighting system is correctly positioned, what are the coordinates of the light with ID 2026?
-//
-//
-// Apparently this can be solved quite elegantly with some clever math which looks awesome, but I'm too tired to do that right now
+// is this in the spirit of AoC... maybe... but anyways this actually can
+// be solved mathematically using what's called an "affine transformation":
+//          rx = a * gx + b * gy + tx
+//          ry = c * gx + d * gy + ty
+// I'd imagine there's internet in the north pole for me to find this
+// formula online, right?...
