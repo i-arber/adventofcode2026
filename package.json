@@ -1,0 +1,23 @@
+{
+  "name": "adventofcode2026",
+  "version": "1.0.0",
+  "description": "My solutions :)",
+  "homepage": "https://github.com/i-arber/adventofcode2026#readme",
+  "bugs": {
+    "url": "https://github.com/i-arber/adventofcode2026/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/i-arber/adventofcode2026.git"
+  },
+  "license": "ISC",
+  "author": "",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "z3-solver": "^5.5.0"
+  }
+}
